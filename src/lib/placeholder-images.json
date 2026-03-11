@@ -1,3 +1,16 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "login-bg",
+      "description": "Professional institutional background",
+      "imageUrl": "https://picsum.photos/seed/instical1/1920/1080",
+      "imageHint": "modern architecture office"
+    },
+    {
+      "id": "avatar-user",
+      "description": "User profile placeholder",
+      "imageUrl": "https://picsum.photos/seed/user123/100/100",
+      "imageHint": "professional portrait"
+    }
+  ]
 }
