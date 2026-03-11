@@ -13,7 +13,9 @@ import {
   Sparkles,
   MoreVertical,
   Clock,
-  MapPin
+  MapPin,
+  Pencil,
+  Trash2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -31,6 +33,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { aiEventDetailAssistant } from "@/ai/flows/ai-event-detail-assistant";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
 
 interface CalendarEvent {
   id: string;
@@ -51,7 +59,8 @@ export default function DashboardPage() {
       date: new Date(),
       time: "14:00",
       description: "Planejamento trimestral do departamento de TI.",
-      category: "Reunião"
+      category: "Reunião",
+      location: "Sala de Reuniões 1"
     },
     {
       id: "2",
@@ -59,21 +68,24 @@ export default function DashboardPage() {
       date: new Date(new Date().setDate(new Date().getDate() + 2)),
       time: "09:00",
       description: "Exploração de novas tecnologias aplicadas.",
-      category: "Workshop"
+      category: "Workshop",
+      location: "Laboratório de TI"
     }
   ]);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
   const { toast } = useToast();
 
   // Form State
-  const [newEvent, setNewEvent] = useState({
+  const [formData, setFormData] = useState({
     title: "",
     date: format(new Date(), "yyyy-MM-dd"),
     time: "10:00",
     description: "",
     location: "",
+    category: "Geral"
   });
 
   const monthStart = startOfMonth(currentDate);
@@ -89,28 +101,87 @@ export default function DashboardPage() {
   const handlePrevMonth = () => setCurrentDate(subMonths(currentDate, 1));
   const handleNextMonth = () => setCurrentDate(addMonths(currentDate, 1));
 
-  const handleAddEvent = () => {
-    const event: CalendarEvent = {
-      id: Math.random().toString(36).substr(2, 9),
-      title: newEvent.title,
-      date: new Date(newEvent.date),
-      time: newEvent.time,
-      description: newEvent.description,
-      location: newEvent.location
-    };
+  const handleOpenAddModal = () => {
+    setEditingEvent(null);
+    setFormData({
+      title: "",
+      date: format(new Date(), "yyyy-MM-dd"),
+      time: "10:00",
+      description: "",
+      location: "",
+      category: "Geral"
+    });
+    setIsModalOpen(true);
+  };
 
-    setEvents([...events, event]);
-    setIsModalOpen(false);
-    setNewEvent({ title: "", date: format(new Date(), "yyyy-MM-dd"), time: "10:00", description: "", location: "" });
-    
+  const handleOpenEditModal = (event: CalendarEvent) => {
+    setEditingEvent(event);
+    setFormData({
+      title: event.title,
+      date: format(event.date, "yyyy-MM-dd"),
+      time: event.time || "10:00",
+      description: event.description,
+      location: event.location || "",
+      category: event.category || "Geral"
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleDeleteEvent = (id: string) => {
+    setEvents(events.filter(e => e.id !== id));
     toast({
-      title: "Evento Criado!",
-      description: `O evento "${event.title}" foi adicionado ao seu calendário.`,
+      title: "Evento Removido",
+      description: "O evento foi excluído do seu calendário.",
+      variant: "destructive"
     });
   };
 
+  const handleSaveEvent = () => {
+    if (!formData.title) {
+      toast({
+        title: "Campo obrigatório",
+        description: "O título do evento é necessário.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (editingEvent) {
+      setEvents(events.map(e => e.id === editingEvent.id ? {
+        ...e,
+        title: formData.title,
+        date: new Date(formData.date),
+        time: formData.time,
+        description: formData.description,
+        location: formData.location,
+        category: formData.category
+      } : e));
+      toast({
+        title: "Evento Atualizado!",
+        description: "As alterações foram salvas com sucesso.",
+      });
+    } else {
+      const newEvent: CalendarEvent = {
+        id: Math.random().toString(36).substr(2, 9),
+        title: formData.title,
+        date: new Date(formData.date),
+        time: formData.time,
+        description: formData.description,
+        location: formData.location,
+        category: formData.category
+      };
+      setEvents([...events, newEvent]);
+      toast({
+        title: "Evento Criado!",
+        description: `O evento "${newEvent.title}" foi adicionado.`,
+      });
+    }
+
+    setIsModalOpen(false);
+  };
+
   const handleAiAssist = async () => {
-    if (!newEvent.title) {
+    if (!formData.title) {
       toast({
         title: "Título necessário",
         description: "Por favor, insira um título para que a IA possa gerar sugestões.",
@@ -122,20 +193,20 @@ export default function DashboardPage() {
     setIsAiLoading(true);
     try {
       const suggestions = await aiEventDetailAssistant({
-        eventName: newEvent.title,
-        eventDate: newEvent.date,
-        eventTime: newEvent.time,
-        initialDescription: newEvent.description
+        eventName: formData.title,
+        eventDate: formData.date,
+        eventTime: formData.time,
+        initialDescription: formData.description
       });
 
-      setNewEvent(prev => ({
+      setFormData(prev => ({
         ...prev,
         description: suggestions.suggestedDescription
       }));
 
       toast({
         title: "Sugestões Geradas!",
-        description: "A IA preencheu os detalhes baseada no seu título.",
+        description: "A IA preencheu a descrição baseada no título.",
       });
     } catch (error) {
       toast({
@@ -149,8 +220,6 @@ export default function DashboardPage() {
   };
 
   const handleDownloadReport = () => {
-    // In a real app, this would use jspdf or a server action.
-    // For now, we use browser print styled for report
     window.print();
     toast({
       title: "Relatório Gerado",
@@ -172,16 +241,15 @@ export default function DashboardPage() {
             <Download className="h-4 w-4" />
             Relatório PDF
           </Button>
+          <Button size="sm" onClick={handleOpenAddModal} className="gap-2 shadow-lg shadow-primary/20">
+            <Plus className="h-4 w-4" />
+            Novo Agendamento
+          </Button>
+
           <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-            <DialogTrigger asChild>
-              <Button size="sm" className="gap-2 shadow-lg shadow-primary/20">
-                <Plus className="h-4 w-4" />
-                Novo Agendamento
-              </Button>
-            </DialogTrigger>
             <DialogContent className="sm:max-w-[500px]">
               <DialogHeader>
-                <DialogTitle>Adicionar Novo Evento</DialogTitle>
+                <DialogTitle>{editingEvent ? "Editar Evento" : "Adicionar Novo Evento"}</DialogTitle>
               </DialogHeader>
               <div className="grid gap-4 py-4">
                 <div className="grid gap-2">
@@ -189,8 +257,8 @@ export default function DashboardPage() {
                   <Input 
                     id="title" 
                     placeholder="Ex: Reunião de Diretoria" 
-                    value={newEvent.title}
-                    onChange={(e) => setNewEvent({...newEvent, title: e.target.value})}
+                    value={formData.title}
+                    onChange={(e) => setFormData({...formData, title: e.target.value})}
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -199,8 +267,8 @@ export default function DashboardPage() {
                     <Input 
                       id="date" 
                       type="date" 
-                      value={newEvent.date}
-                      onChange={(e) => setNewEvent({...newEvent, date: e.target.value})}
+                      value={formData.date}
+                      onChange={(e) => setFormData({...formData, date: e.target.value})}
                     />
                   </div>
                   <div className="grid gap-2">
@@ -208,8 +276,8 @@ export default function DashboardPage() {
                     <Input 
                       id="time" 
                       type="time" 
-                      value={newEvent.time}
-                      onChange={(e) => setNewEvent({...newEvent, time: e.target.value})}
+                      value={formData.time}
+                      onChange={(e) => setFormData({...formData, time: e.target.value})}
                     />
                   </div>
                 </div>
@@ -232,8 +300,8 @@ export default function DashboardPage() {
                     id="description" 
                     placeholder="Descreva o propósito do evento..." 
                     className="min-h-[100px]"
-                    value={newEvent.description}
-                    onChange={(e) => setNewEvent({...newEvent, description: e.target.value})}
+                    value={formData.description}
+                    onChange={(e) => setFormData({...formData, description: e.target.value})}
                   />
                 </div>
                 <div className="grid gap-2">
@@ -241,21 +309,21 @@ export default function DashboardPage() {
                   <Input 
                     id="location" 
                     placeholder="Sala 4B ou Link do Zoom" 
-                    value={newEvent.location}
-                    onChange={(e) => setNewEvent({...newEvent, location: e.target.value})}
+                    value={formData.location}
+                    onChange={(e) => setFormData({...formData, location: e.target.value})}
                   />
                 </div>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
-                <Button onClick={handleAddEvent}>Salvar Evento</Button>
+                <Button onClick={handleSaveEvent}>{editingEvent ? "Salvar Alterações" : "Criar Evento"}</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
         </div>
       </div>
 
-      <Card className="overflow-hidden border-none shadow-xl bg-white/80 backdrop-blur-sm">
+      <Card className="overflow-hidden border-none shadow-xl bg-card transition-colors">
         <div className="p-4 border-b bg-muted/30 flex items-center justify-between no-print">
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="icon" onClick={handlePrevMonth}>
@@ -284,25 +352,42 @@ export default function DashboardPage() {
             return (
               <div 
                 key={day.toString()} 
-                className={`bg-white p-2 min-h-[120px] transition-colors hover:bg-muted/10 ${!isCurrentMonth ? 'opacity-40' : ''}`}
+                className={`bg-card p-2 min-h-[140px] transition-colors hover:bg-muted/10 ${!isCurrentMonth ? 'opacity-40' : ''}`}
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className={`
                     text-sm font-bold w-7 h-7 flex items-center justify-center rounded-full
-                    ${isToday ? 'bg-primary text-white shadow-md' : 'text-muted-foreground'}
+                    ${isToday ? 'bg-primary text-primary-foreground shadow-md' : 'text-muted-foreground'}
                   `}>
                     {format(day, "d")}
                   </span>
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   {dayEvents.slice(0, 3).map((event) => (
                     <div 
                       key={event.id}
-                      className="group relative text-xs p-1.5 rounded-lg bg-primary/5 text-primary-foreground font-medium border-l-4 border-primary truncate hover:bg-primary/10 transition-colors cursor-pointer"
+                      className="group relative text-xs p-1.5 rounded-lg bg-primary/10 hover:bg-primary/20 transition-all border-l-4 border-primary"
                     >
-                      <div className="flex flex-col text-primary">
-                        <span className="font-bold truncate">{event.title}</span>
-                        {event.time && <span className="text-[10px] opacity-70">{event.time}</span>}
+                      <div className="flex justify-between items-start">
+                        <div className="flex flex-col text-primary overflow-hidden">
+                          <span className="font-bold truncate pr-4">{event.title}</span>
+                          {event.time && <span className="text-[10px] opacity-70">{event.time}</span>}
+                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-5 w-5 p-0 absolute right-0.5 top-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <MoreVertical className="h-3 w-3" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="text-xs">
+                            <DropdownMenuItem onClick={() => handleOpenEditModal(event)} className="gap-2">
+                              <Pencil className="h-3 w-3" /> Editar
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleDeleteEvent(event.id)} className="gap-2 text-destructive">
+                              <Trash2 className="h-3 w-3" /> Excluir
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </div>
                   ))}
