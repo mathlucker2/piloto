@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from "react";
@@ -407,9 +406,10 @@ export default function DashboardPage() {
               Hoje
             </Button>
           </div>
-          <div className="flex gap-4 text-sm font-medium text-muted-foreground">
+          {/* Header de Dias da Semana Centralizado via Grid */}
+          <div className="grid grid-cols-7 flex-1 max-w-full text-sm font-medium text-muted-foreground ml-4">
             {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((day) => (
-              <div key={day} className="w-10 text-center">{day}</div>
+              <div key={day} className="text-center">{day}</div>
             ))}
           </div>
         </div>

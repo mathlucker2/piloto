@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -16,7 +15,9 @@ import {
   User,
   Sun,
   Moon,
-  Clock
+  Clock,
+  PanelLeftClose,
+  PanelLeft
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -37,7 +38,8 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const router = useRouter();
 
@@ -69,19 +71,20 @@ export default function DashboardLayout({
   return (
     <div className="flex h-screen bg-background overflow-hidden font-body transition-colors duration-300">
       {/* Mobile Sidebar Overlay */}
-      {isSidebarOpen && (
+      {isMobileMenuOpen && (
         <div 
           className="fixed inset-0 bg-black/50 z-40 lg:hidden" 
-          onClick={() => setIsSidebarOpen(false)}
+          onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
 
       {/* Sidebar */}
       <aside className={`
-        fixed inset-y-0 left-0 z-50 w-64 bg-card border-r transform transition-transform duration-300 ease-in-out lg:relative lg:translate-x-0
-        ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"}
+        fixed inset-y-0 left-0 z-50 bg-card border-r transform transition-all duration-300 ease-in-out lg:relative lg:translate-x-0
+        ${isSidebarOpen ? "w-64" : "w-0 lg:w-0 -translate-x-full lg:-translate-x-full overflow-hidden"}
+        ${isMobileMenuOpen ? "w-64 translate-x-0" : ""}
       `}>
-        <div className="flex flex-col h-full">
+        <div className="flex flex-col h-full w-64">
           <div className="p-6 border-b flex items-center gap-3">
             <CalendarDays className="h-8 w-8 text-primary" />
             <span className="text-xl font-bold text-primary font-headline">InstiCal</span>
@@ -89,7 +92,7 @@ export default function DashboardLayout({
               variant="ghost" 
               size="icon" 
               className="ml-auto lg:hidden" 
-              onClick={() => setIsSidebarOpen(false)}
+              onClick={() => setIsMobileMenuOpen(false)}
             >
               <X className="h-5 w-5" />
             </Button>
@@ -137,10 +140,22 @@ export default function DashboardLayout({
               variant="ghost" 
               size="icon" 
               className="lg:hidden" 
-              onClick={() => setIsSidebarOpen(true)}
+              onClick={() => setIsMobileMenuOpen(true)}
             >
               <Menu className="h-5 w-5" />
             </Button>
+            
+            {/* Desktop Toggle Sidebar Button */}
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="hidden lg:flex text-muted-foreground hover:text-primary"
+              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+              title={isSidebarOpen ? "Recolher menu" : "Expandir menu"}
+            >
+              {isSidebarOpen ? <PanelLeftClose className="h-5 w-5" /> : <PanelLeft className="h-5 w-5" />}
+            </Button>
+
             <div className="hidden md:flex items-center gap-2 bg-muted px-3 py-1.5 rounded-full w-64 border">
               <Search className="h-4 w-4 text-muted-foreground" />
               <input 
@@ -223,7 +238,7 @@ export default function DashboardLayout({
           </div>
         </header>
 
-        <main className="flex-1 overflow-auto p-4 sm:p-8 bg-background">
+        <main className="flex-1 overflow-auto p-4 sm:p-8 bg-background transition-all duration-300">
           {children}
         </main>
       </div>
