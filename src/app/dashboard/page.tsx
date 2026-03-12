@@ -253,11 +253,23 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight font-headline capitalize">
-            {format(currentDate, "MMMM yyyy", { locale: ptBR })}
-          </h1>
-          <p className="text-muted-foreground">Gerencie seus eventos institucionais deste mês.</p>
+        <div className="flex items-center gap-4">
+          <div className="no-print flex items-center gap-1 bg-muted/50 p-1 rounded-lg">
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handlePrevMonth}>
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="sm" className="h-8 px-3 text-xs font-semibold" onClick={() => setCurrentDate(new Date())}>
+              Hoje
+            </Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleNextMonth}>
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight font-headline capitalize">
+              {format(currentDate, "MMMM yyyy", { locale: ptBR })}
+            </h1>
+          </div>
         </div>
         <div className="flex items-center gap-3 no-print">
           {/* Relatório com Filtro */}
@@ -394,24 +406,13 @@ export default function DashboardPage() {
       </div>
 
       <Card className="overflow-hidden border-none shadow-xl bg-card transition-colors">
-        <div className="p-4 border-b bg-muted/30 flex items-center justify-between no-print">
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" onClick={handlePrevMonth}>
-              <ChevronLeft className="h-5 w-5" />
-            </Button>
-            <Button variant="ghost" size="icon" onClick={handleNextMonth}>
-              <ChevronRight className="h-5 w-5" />
-            </Button>
-            <Button variant="ghost" className="font-medium" onClick={() => setCurrentDate(new Date())}>
-              Hoje
-            </Button>
-          </div>
-          {/* Header de Dias da Semana Centralizado via Grid */}
-          <div className="grid grid-cols-7 flex-1 max-w-full text-sm font-medium text-muted-foreground ml-4">
-            {["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].map((day) => (
-              <div key={day} className="text-center">{day}</div>
-            ))}
-          </div>
+        {/* Header de Dias da Semana Centralizado via Grid - Alinhamento Perfeito */}
+        <div className="grid grid-cols-7 border-b bg-muted/30 text-xs font-bold text-muted-foreground no-print">
+          {["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"].map((day) => (
+            <div key={day} className="py-3 text-center border-r last:border-r-0">
+              {day}
+            </div>
+          ))}
         </div>
 
         <div className="calendar-grid bg-border/20 gap-[1px]">
