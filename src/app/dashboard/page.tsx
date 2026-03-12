@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek } from "date-fns";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek, isWithinInterval, parseISO, startOfDay, endOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { 
   ChevronLeft, 
@@ -15,7 +15,8 @@ import {
   Clock,
   MapPin,
   Pencil,
-  Trash2
+  Trash2,
+  FileText
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -26,7 +27,8 @@ import {
   DialogHeader, 
   DialogTitle, 
   DialogTrigger,
-  DialogFooter
+  DialogFooter,
+  DialogDescription
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -73,12 +75,14 @@ export default function DashboardPage() {
     }
   ]);
 
+  // Modals state
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
   const { toast } = useToast();
 
-  // Form State
+  // Form State for Event
   const [formData, setFormData] = useState({
     title: "",
     date: format(new Date(), "yyyy-MM-dd"),
@@ -86,6 +90,12 @@ export default function DashboardPage() {
     description: "",
     location: "",
     category: "Geral"
+  });
+
+  // Report Filter State
+  const [reportFilter, setReportFilter] = useState({
+    start: format(startOfMonth(new Date()), "yyyy-MM-dd"),
+    end: format(endOfMonth(new Date()), "yyyy-MM-dd")
   });
 
   const monthStart = startOfMonth(currentDate);
@@ -150,7 +160,7 @@ export default function DashboardPage() {
       setEvents(events.map(e => e.id === editingEvent.id ? {
         ...e,
         title: formData.title,
-        date: new Date(formData.date),
+        date: parseISO(formData.date),
         time: formData.time,
         description: formData.description,
         location: formData.location,
@@ -164,7 +174,7 @@ export default function DashboardPage() {
       const newEvent: CalendarEvent = {
         id: Math.random().toString(36).substr(2, 9),
         title: formData.title,
-        date: new Date(formData.date),
+        date: parseISO(formData.date),
         time: formData.time,
         description: formData.description,
         location: formData.location,
@@ -219,12 +229,26 @@ export default function DashboardPage() {
     }
   };
 
-  const handleDownloadReport = () => {
-    window.print();
-    toast({
-      title: "Relatório Gerado",
-      description: "O relatório mensal está sendo preparado para download.",
-    });
+  // Filtragem de eventos para o relatório baseado no período selecionado
+  const filteredReportEvents = useMemo(() => {
+    const start = startOfDay(parseISO(reportFilter.start));
+    const end = endOfDay(parseISO(reportFilter.end));
+    
+    return events
+      .filter(event => isWithinInterval(event.date, { start, end }))
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
+  }, [events, reportFilter]);
+
+  const handleConfirmPrint = () => {
+    setIsReportModalOpen(false);
+    // Pequeno delay para garantir que o modal fechou antes de abrir a tela de impressão
+    setTimeout(() => {
+      window.print();
+      toast({
+        title: "Relatório Gerado",
+        description: `Relatório do período ${format(parseISO(reportFilter.start), "dd/MM")} até ${format(parseISO(reportFilter.end), "dd/MM")} preparado.`,
+      });
+    }, 300);
   };
 
   return (
@@ -237,15 +261,62 @@ export default function DashboardPage() {
           <p className="text-muted-foreground">Gerencie seus eventos institucionais deste mês.</p>
         </div>
         <div className="flex items-center gap-3 no-print">
-          <Button variant="outline" size="sm" onClick={handleDownloadReport} className="gap-2">
-            <Download className="h-4 w-4" />
-            Relatório PDF
-          </Button>
+          {/* Relatório com Filtro */}
+          <Dialog open={isReportModalOpen} onOpenChange={setIsReportModalOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2">
+                <Download className="h-4 w-4" />
+                Relatório PDF
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>Configurar Relatório</DialogTitle>
+                <DialogDescription>
+                  Selecione o período dos eventos que deseja incluir no relatório PDF.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="report-start">Data de Início</Label>
+                    <Input 
+                      id="report-start" 
+                      type="date" 
+                      value={reportFilter.start}
+                      onChange={(e) => setReportFilter({...reportFilter, start: e.target.value})}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="report-end">Data de Fim</Label>
+                    <Input 
+                      id="report-end" 
+                      type="date" 
+                      value={reportFilter.end}
+                      onChange={(e) => setReportFilter({...reportFilter, end: e.target.value})}
+                    />
+                  </div>
+                </div>
+                <div className="bg-muted/50 p-3 rounded-lg text-xs text-muted-foreground flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-primary" />
+                  <span>{filteredReportEvents.length} eventos encontrados no período selecionado.</span>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsReportModalOpen(false)}>Cancelar</Button>
+                <Button onClick={handleConfirmPrint} disabled={filteredReportEvents.length === 0}>
+                  Gerar Relatório
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
           <Button size="sm" onClick={handleOpenAddModal} className="gap-2 shadow-lg shadow-primary/20">
             <Plus className="h-4 w-4" />
             Novo Agendamento
           </Button>
 
+          {/* Event Modal */}
           <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
             <DialogContent className="sm:max-w-[500px]">
               <DialogHeader>
@@ -408,16 +479,14 @@ export default function DashboardPage() {
         <div className="flex justify-between items-center mb-10 border-b pb-6">
           <div>
             <h1 className="text-3xl font-bold text-blue-700">Relatório de Eventos - InstiCal</h1>
-            <p className="text-gray-500">Mês de {format(currentDate, "MMMM yyyy", { locale: ptBR })}</p>
+            <p className="text-gray-500">Período: {format(parseISO(reportFilter.start), "dd/MM/yyyy")} até {format(parseISO(reportFilter.end), "dd/MM/yyyy")}</p>
           </div>
           <CalendarIcon className="h-12 w-12 text-blue-700" />
         </div>
         
         <div className="space-y-6">
-          {events
-            .filter(e => isSameMonth(e.date, currentDate))
-            .sort((a, b) => a.date.getTime() - b.date.getTime())
-            .map(event => (
+          {filteredReportEvents.length > 0 ? (
+            filteredReportEvents.map(event => (
               <div key={event.id} className="border p-4 rounded-xl">
                 <div className="flex justify-between items-start mb-2">
                   <h3 className="text-xl font-bold">{event.title}</h3>
@@ -443,7 +512,12 @@ export default function DashboardPage() {
                 </div>
                 <p className="text-sm text-gray-700 leading-relaxed">{event.description}</p>
               </div>
-            ))}
+            ))
+          ) : (
+            <div className="text-center p-12 text-gray-400">
+              Nenhum evento encontrado no período selecionado.
+            </div>
+          )}
         </div>
         
         <div className="mt-12 text-center text-xs text-gray-400">
