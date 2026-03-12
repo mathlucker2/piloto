@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
@@ -228,7 +229,6 @@ export default function DashboardPage() {
     }
   };
 
-  // Filtragem de eventos para o relatório baseado no período selecionado
   const filteredReportEvents = useMemo(() => {
     const start = startOfDay(parseISO(reportFilter.start));
     const end = endOfDay(parseISO(reportFilter.end));
@@ -240,7 +240,6 @@ export default function DashboardPage() {
 
   const handleConfirmPrint = () => {
     setIsReportModalOpen(false);
-    // Pequeno delay para garantir que o modal fechou antes de abrir a tela de impressão
     setTimeout(() => {
       window.print();
       toast({
@@ -272,7 +271,6 @@ export default function DashboardPage() {
           </div>
         </div>
         <div className="flex items-center gap-3 no-print">
-          {/* Relatório com Filtro */}
           <Dialog open={isReportModalOpen} onOpenChange={setIsReportModalOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" size="sm" className="gap-2">
@@ -327,7 +325,6 @@ export default function DashboardPage() {
             Novo Agendamento
           </Button>
 
-          {/* Event Modal */}
           <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
             <DialogContent className="sm:max-w-[500px]">
               <DialogHeader>
@@ -405,17 +402,18 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <Card className="overflow-hidden border-none shadow-xl bg-card transition-colors">
-        {/* Header de Dias da Semana Centralizado via Grid - Alinhamento Perfeito */}
-        <div className="grid grid-cols-7 border-b bg-muted/30 text-xs font-bold text-muted-foreground no-print">
+      <Card className="overflow-hidden border shadow-xl bg-card transition-colors">
+        {/* Cabeçalho Unificado - Mesma estrutura de grid para alinhamento perfeito */}
+        <div className="grid grid-cols-7 border-b bg-muted/30 text-xs font-bold text-muted-foreground no-print divide-x">
           {["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"].map((day) => (
-            <div key={day} className="py-3 text-center border-r last:border-r-0">
+            <div key={day} className="py-3 text-center">
               {day}
             </div>
           ))}
         </div>
 
-        <div className="calendar-grid bg-border/20 gap-[1px]">
+        {/* Grid do Calendário com divisor unificado */}
+        <div className="grid grid-cols-7 bg-border/20 gap-px no-print">
           {calendarDays.map((day, idx) => {
             const dayEvents = events.filter((e) => isSameDay(e.date, day));
             const isToday = isSameDay(day, new Date());
@@ -424,7 +422,7 @@ export default function DashboardPage() {
             return (
               <div 
                 key={day.toString()} 
-                className={`bg-card p-2 min-h-[140px] transition-colors hover:bg-muted/10 ${!isCurrentMonth ? 'opacity-40' : ''}`}
+                className={`bg-card p-2 min-h-[140px] transition-colors hover:bg-muted/10 ${!isCurrentMonth ? 'bg-muted/50 opacity-40' : ''}`}
               >
                 <div className="flex items-center justify-between mb-2">
                   <span className={`
@@ -475,7 +473,7 @@ export default function DashboardPage() {
         </div>
       </Card>
 
-      {/* Printable Report Section - Hidden from Screen */}
+      {/* Seção de Relatório para Impressão */}
       <div className="hidden print-only p-8 bg-white text-black font-body">
         <div className="flex justify-between items-center mb-10 border-b pb-6">
           <div>

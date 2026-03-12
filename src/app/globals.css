@@ -65,11 +65,7 @@
   }
 }
 
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  grid-auto-rows: minmax(120px, auto);
-}
+/* Removi a classe calendar-grid para usar utilitários Tailwind diretamente e garantir consistência */
 
 @media print {
   .no-print {
