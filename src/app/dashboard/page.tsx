@@ -409,6 +409,7 @@ export default function DashboardPage() {
                 className={`
                   bg-card p-2 min-h-[120px] sm:min-h-[150px] transition-all relative group/day
                   ${!isCurrentMonth ? 'opacity-30 bg-muted/20 grayscale-[0.5]' : ''}
+                  border-r border-b border-white/5 last:border-r-0
                 `}
               >
                 <div className="flex items-center justify-between mb-3">
