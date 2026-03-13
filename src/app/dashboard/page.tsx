@@ -402,7 +402,6 @@ export default function DashboardPage() {
             const dayEvents = events.filter((e) => isSameDay(e.date, day));
             const isToday = isSameDay(day, new Date());
             const isCurrentMonth = isSameMonth(day, currentDate);
-            const isWeekend = getDay(day) === 0 || getDay(day) === 6;
 
             return (
               <div 
@@ -410,7 +409,6 @@ export default function DashboardPage() {
                 className={`
                   bg-card p-2 min-h-[120px] sm:min-h-[150px] transition-all relative group/day
                   ${!isCurrentMonth ? 'opacity-30 bg-muted/20 grayscale-[0.5]' : ''}
-                  ${isWeekend && isCurrentMonth ? 'bg-muted/10' : ''}
                 `}
               >
                 <div className="flex items-center justify-between mb-3">
