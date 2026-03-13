@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
@@ -391,7 +392,7 @@ export default function DashboardPage() {
       <Card className="overflow-hidden border-2 shadow-2xl bg-card/50 backdrop-blur-sm transition-colors ring-1 ring-white/5">
         <div className="grid grid-cols-7 border-b bg-muted/30 text-[10px] sm:text-xs font-black text-muted-foreground no-print tracking-[0.2em] uppercase">
           {["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"].map((day) => (
-            <div key={day} className="py-4 text-center border-r last:border-0 border-border/25">
+            <div key={day} className="py-4 text-center border-r last:border-0 border-border/40">
               {day}
             </div>
           ))}
@@ -409,7 +410,7 @@ export default function DashboardPage() {
                 className={`
                   bg-card p-2 min-h-[120px] sm:min-h-[150px] transition-all relative group/day
                   ${!isCurrentMonth ? 'opacity-30 bg-muted/20 grayscale-[0.5]' : ''}
-                  border-r border-b border-border/25 last:border-r-0
+                  border-r border-b border-border/40 last:border-r-0
                 `}
               >
                 <div className="flex items-center justify-between mb-3">
