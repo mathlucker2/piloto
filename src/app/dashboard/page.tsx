@@ -1,8 +1,7 @@
-
 "use client";
 
 import { useState, useMemo } from "react";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek, isWithinInterval, parseISO, startOfDay, endOfDay } from "date-fns";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek, isWithinInterval, parseISO, startOfDay, endOfDay, getDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { 
   ChevronLeft, 
@@ -75,14 +74,12 @@ export default function DashboardPage() {
     }
   ]);
 
-  // Modals state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
   const { toast } = useToast();
 
-  // Form State for Event
   const [formData, setFormData] = useState({
     title: "",
     date: format(new Date(), "yyyy-MM-dd"),
@@ -92,7 +89,6 @@ export default function DashboardPage() {
     category: "Geral"
   });
 
-  // Report Filter State
   const [reportFilter, setReportFilter] = useState({
     start: format(startOfMonth(new Date()), "yyyy-MM-dd"),
     end: format(endOfMonth(new Date()), "yyyy-MM-dd")
@@ -242,53 +238,47 @@ export default function DashboardPage() {
     setIsReportModalOpen(false);
     setTimeout(() => {
       window.print();
-      toast({
-        title: "Relatório Gerado",
-        description: `Relatório do período ${format(parseISO(reportFilter.start), "dd/MM")} até ${format(parseISO(reportFilter.end), "dd/MM")} preparado.`,
-      });
     }, 300);
   };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="no-print flex items-center gap-1 bg-muted/50 p-1 rounded-lg">
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handlePrevMonth}>
+        <div className="flex items-center gap-6">
+          <h1 className="text-3xl font-bold tracking-tight font-headline capitalize min-w-[200px]">
+            {format(currentDate, "MMMM yyyy", { locale: ptBR })}
+          </h1>
+          <div className="no-print flex items-center gap-1 bg-muted/50 p-1 rounded-full border">
+            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={handlePrevMonth}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="sm" className="h-8 px-3 text-xs font-semibold" onClick={() => setCurrentDate(new Date())}>
+            <Button variant="ghost" size="sm" className="h-8 px-4 text-xs font-bold uppercase tracking-wider" onClick={() => setCurrentDate(new Date())}>
               Hoje
             </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleNextMonth}>
+            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={handleNextMonth}>
               <ChevronRight className="h-4 w-4" />
             </Button>
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight font-headline capitalize">
-              {format(currentDate, "MMMM yyyy", { locale: ptBR })}
-            </h1>
           </div>
         </div>
         <div className="flex items-center gap-3 no-print">
           <Dialog open={isReportModalOpen} onOpenChange={setIsReportModalOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-2">
+              <Button variant="outline" size="sm" className="gap-2 rounded-full border-primary/20 hover:border-primary/50">
                 <Download className="h-4 w-4" />
                 Relatório PDF
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px]">
               <DialogHeader>
-                <DialogTitle>Configurar Relatório</DialogTitle>
+                <DialogTitle>Gerar Relatório Periódico</DialogTitle>
                 <DialogDescription>
-                  Selecione o período dos eventos que deseja incluir no relatório PDF.
+                  Selecione o intervalo de datas para consolidar os eventos no documento.
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
-                    <Label htmlFor="report-start">Data de Início</Label>
+                    <Label htmlFor="report-start">Início</Label>
                     <Input 
                       id="report-start" 
                       type="date" 
@@ -297,7 +287,7 @@ export default function DashboardPage() {
                     />
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="report-end">Data de Fim</Label>
+                    <Label htmlFor="report-end">Fim</Label>
                     <Input 
                       id="report-end" 
                       type="date" 
@@ -306,21 +296,17 @@ export default function DashboardPage() {
                     />
                   </div>
                 </div>
-                <div className="bg-muted/50 p-3 rounded-lg text-xs text-muted-foreground flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-primary" />
-                  <span>{filteredReportEvents.length} eventos encontrados no período selecionado.</span>
-                </div>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setIsReportModalOpen(false)}>Cancelar</Button>
                 <Button onClick={handleConfirmPrint} disabled={filteredReportEvents.length === 0}>
-                  Gerar Relatório
+                  Gerar Agora ({filteredReportEvents.length} eventos)
                 </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
 
-          <Button size="sm" onClick={handleOpenAddModal} className="gap-2 shadow-lg shadow-primary/20">
+          <Button size="sm" onClick={handleOpenAddModal} className="gap-2 rounded-full shadow-lg shadow-primary/25 hover:scale-105 transition-transform">
             <Plus className="h-4 w-4" />
             Novo Agendamento
           </Button>
@@ -328,14 +314,14 @@ export default function DashboardPage() {
           <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
             <DialogContent className="sm:max-w-[500px]">
               <DialogHeader>
-                <DialogTitle>{editingEvent ? "Editar Evento" : "Adicionar Novo Evento"}</DialogTitle>
+                <DialogTitle>{editingEvent ? "Editar Detalhes" : "Novo Evento Institucional"}</DialogTitle>
               </DialogHeader>
               <div className="grid gap-4 py-4">
                 <div className="grid gap-2">
                   <Label htmlFor="title">Título do Evento</Label>
                   <Input 
                     id="title" 
-                    placeholder="Ex: Reunião de Diretoria" 
+                    placeholder="Ex: Workshop de Segurança Cibernética" 
                     value={formData.title}
                     onChange={(e) => setFormData({...formData, title: e.target.value})}
                   />
@@ -362,32 +348,32 @@ export default function DashboardPage() {
                 </div>
                 <div className="grid gap-2">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="description">Descrição</Label>
+                    <Label htmlFor="description">Descrição Detalhada</Label>
                     <Button 
                       type="button" 
                       variant="ghost" 
                       size="sm" 
-                      className="h-8 text-primary hover:text-primary hover:bg-primary/10 gap-2"
+                      className="h-8 text-primary hover:text-primary hover:bg-primary/10 gap-2 font-bold"
                       onClick={handleAiAssist}
                       disabled={isAiLoading}
                     >
-                      <Sparkles className={`h-4 w-4 ${isAiLoading ? 'animate-pulse' : ''}`} />
+                      <Sparkles className={`h-4 w-4 ${isAiLoading ? 'animate-pulse text-accent' : ''}`} />
                       IA Assistente
                     </Button>
                   </div>
                   <Textarea 
                     id="description" 
-                    placeholder="Descreva o propósito do evento..." 
-                    className="min-h-[100px]"
+                    placeholder="Descreva os objetivos e pauta..." 
+                    className="min-h-[120px] resize-none"
                     value={formData.description}
                     onChange={(e) => setFormData({...formData, description: e.target.value})}
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="location">Localização / Link</Label>
+                  <Label htmlFor="location">Local / Sala / Link</Label>
                   <Input 
                     id="location" 
-                    placeholder="Sala 4B ou Link do Zoom" 
+                    placeholder="Auditório Principal ou Sala Virtual" 
                     value={formData.location}
                     onChange={(e) => setFormData({...formData, location: e.target.value})}
                   />
@@ -395,66 +381,72 @@ export default function DashboardPage() {
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
-                <Button onClick={handleSaveEvent}>{editingEvent ? "Salvar Alterações" : "Criar Evento"}</Button>
+                <Button onClick={handleSaveEvent} className="font-bold">{editingEvent ? "Salvar Alterações" : "Criar Evento"}</Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
         </div>
       </div>
 
-      <Card className="overflow-hidden border shadow-xl bg-card transition-colors">
-        {/* Cabeçalho Unificado - Mesma estrutura de grid para alinhamento perfeito */}
-        <div className="grid grid-cols-7 border-b bg-muted/30 text-xs font-bold text-muted-foreground no-print divide-x">
+      <Card className="overflow-hidden border-2 shadow-2xl bg-card/50 backdrop-blur-sm transition-colors ring-1 ring-white/5">
+        <div className="grid grid-cols-7 border-b bg-muted/30 text-[10px] sm:text-xs font-black text-muted-foreground no-print tracking-[0.2em] uppercase">
           {["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"].map((day) => (
-            <div key={day} className="py-3 text-center">
+            <div key={day} className="py-4 text-center border-r last:border-0 border-white/5">
               {day}
             </div>
           ))}
         </div>
 
-        {/* Grid do Calendário com divisor unificado */}
-        <div className="grid grid-cols-7 bg-border/20 gap-px no-print">
-          {calendarDays.map((day, idx) => {
+        <div className="grid grid-cols-7 bg-white/5 gap-px no-print">
+          {calendarDays.map((day) => {
             const dayEvents = events.filter((e) => isSameDay(e.date, day));
             const isToday = isSameDay(day, new Date());
             const isCurrentMonth = isSameMonth(day, currentDate);
+            const isWeekend = getDay(day) === 0 || getDay(day) === 6;
 
             return (
               <div 
                 key={day.toString()} 
-                className={`bg-card p-2 min-h-[140px] transition-colors hover:bg-muted/10 ${!isCurrentMonth ? 'bg-muted/50 opacity-40' : ''}`}
+                className={`
+                  bg-card p-2 min-h-[120px] sm:min-h-[150px] transition-all relative group/day
+                  ${!isCurrentMonth ? 'opacity-30 bg-muted/20 grayscale-[0.5]' : ''}
+                  ${isWeekend && isCurrentMonth ? 'bg-muted/10' : ''}
+                `}
               >
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center justify-between mb-3">
                   <span className={`
-                    text-sm font-bold w-7 h-7 flex items-center justify-center rounded-full
-                    ${isToday ? 'bg-primary text-primary-foreground shadow-md' : 'text-muted-foreground'}
+                    text-xs sm:text-sm font-black w-8 h-8 flex items-center justify-center rounded-full transition-all
+                    ${isToday ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/40 scale-110 z-10' : 'text-muted-foreground group-hover/day:text-foreground'}
                   `}>
                     {format(day, "d")}
                   </span>
+                  {dayEvents.length > 0 && isCurrentMonth && (
+                    <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse sm:hidden" />
+                  )}
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 relative">
                   {dayEvents.slice(0, 3).map((event) => (
                     <div 
                       key={event.id}
-                      className="group relative text-xs p-1.5 rounded-lg bg-primary/10 hover:bg-primary/20 transition-all border-l-4 border-primary"
+                      className="group relative text-[10px] sm:text-xs p-2 rounded-lg bg-primary/5 hover:bg-primary/15 transition-all border-l-2 border-primary ring-1 ring-white/5"
                     >
                       <div className="flex justify-between items-start">
-                        <div className="flex flex-col text-primary overflow-hidden">
-                          <span className="font-bold truncate pr-4">{event.title}</span>
-                          {event.time && <span className="text-[10px] opacity-70">{event.time}</span>}
+                        <div className="flex flex-col text-foreground overflow-hidden">
+                          <span className="font-bold truncate pr-3">{event.title}</span>
+                          {event.time && <span className="text-[10px] text-primary font-medium">{event.time}</span>}
                         </div>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-5 w-5 p-0 absolute right-0.5 top-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button variant="ghost" size="icon" className="h-6 w-6 p-0 absolute right-1 top-1 opacity-0 group-hover:opacity-100 transition-opacity">
                               <MoreVertical className="h-3 w-3" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="text-xs">
+                          <DropdownMenuContent align="end">
                             <DropdownMenuItem onClick={() => handleOpenEditModal(event)} className="gap-2">
-                              <Pencil className="h-3 w-3" /> Editar
+                              <Pencil className="h-4 w-4" /> Editar
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleDeleteEvent(event.id)} className="gap-2 text-destructive">
-                              <Trash2 className="h-3 w-3" /> Excluir
+                              <Trash2 className="h-4 w-4" /> Excluir
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -462,9 +454,9 @@ export default function DashboardPage() {
                     </div>
                   ))}
                   {dayEvents.length > 3 && (
-                    <span className="text-[10px] text-muted-foreground pl-2 font-medium">
-                      + {dayEvents.length - 3} mais
-                    </span>
+                    <div className="text-[9px] sm:text-[10px] text-muted-foreground pl-1 font-bold italic">
+                      + {dayEvents.length - 3} outros
+                    </div>
                   )}
                 </div>
               </div>
@@ -473,28 +465,28 @@ export default function DashboardPage() {
         </div>
       </Card>
 
-      {/* Seção de Relatório para Impressão */}
       <div className="hidden print-only p-8 bg-white text-black font-body">
-        <div className="flex justify-between items-center mb-10 border-b pb-6">
+        <div className="flex justify-between items-center mb-10 border-b-2 border-blue-600 pb-6">
           <div>
-            <h1 className="text-3xl font-bold text-blue-700">Relatório de Eventos - InstiCal</h1>
-            <p className="text-gray-500">Período: {format(parseISO(reportFilter.start), "dd/MM/yyyy")} até {format(parseISO(reportFilter.end), "dd/MM/yyyy")}</p>
+            <h1 className="text-4xl font-black text-blue-700 uppercase tracking-tighter">InstiCal</h1>
+            <p className="text-gray-600 font-bold uppercase text-xs tracking-widest mt-1">Relatório Institucional de Eventos</p>
+            <p className="text-gray-500 mt-4 font-medium">Período: {format(parseISO(reportFilter.start), "dd/MM/yyyy")} — {format(parseISO(reportFilter.end), "dd/MM/yyyy")}</p>
           </div>
-          <CalendarIcon className="h-12 w-12 text-blue-700" />
+          <CalendarIcon className="h-16 w-16 text-blue-700 opacity-20" />
         </div>
         
         <div className="space-y-6">
           {filteredReportEvents.length > 0 ? (
             filteredReportEvents.map(event => (
-              <div key={event.id} className="border p-4 rounded-xl">
-                <div className="flex justify-between items-start mb-2">
-                  <h3 className="text-xl font-bold">{event.title}</h3>
-                  <Badge variant="outline">{event.category || 'Geral'}</Badge>
+              <div key={event.id} className="border-l-4 border-blue-600 pl-6 py-4 page-break-inside-avoid">
+                <div className="flex justify-between items-baseline mb-2">
+                  <h3 className="text-2xl font-black text-gray-900">{event.title}</h3>
+                  <span className="text-sm font-bold text-blue-600 uppercase tracking-widest">{event.category || 'Geral'}</span>
                 </div>
-                <div className="grid grid-cols-2 gap-4 text-sm text-gray-600 mb-2">
+                <div className="flex flex-wrap gap-6 text-sm font-bold text-gray-500 mb-4 uppercase">
                   <div className="flex items-center gap-2">
                     <CalendarIcon className="h-4 w-4" />
-                    {format(event.date, "dd/MM/yyyy")}
+                    {format(event.date, "dd 'de' MMMM, yyyy", { locale: ptBR })}
                   </div>
                   {event.time && (
                     <div className="flex items-center gap-2">
@@ -503,24 +495,25 @@ export default function DashboardPage() {
                     </div>
                   )}
                   {event.location && (
-                    <div className="flex items-center gap-2 col-span-2">
+                    <div className="flex items-center gap-2">
                       <MapPin className="h-4 w-4" />
                       {event.location}
                     </div>
                   )}
                 </div>
-                <p className="text-sm text-gray-700 leading-relaxed">{event.description}</p>
+                <p className="text-gray-700 leading-relaxed text-justify border-t pt-4 border-gray-100">{event.description}</p>
               </div>
             ))
           ) : (
-            <div className="text-center p-12 text-gray-400">
-              Nenhum evento encontrado no período selecionado.
+            <div className="text-center py-20 text-gray-400 font-bold uppercase tracking-widest">
+              Nenhum registro encontrado para este período.
             </div>
           )}
         </div>
         
-        <div className="mt-12 text-center text-xs text-gray-400">
-          Gerado automaticamente pelo InstiCal em {format(new Date(), "dd/MM/yyyy HH:mm")}
+        <div className="mt-20 pt-10 border-t flex justify-between items-center text-[10px] text-gray-400 font-bold uppercase tracking-widest">
+          <span>Relatório gerado em: {format(new Date(), "dd/MM/yyyy HH:mm")}</span>
+          <span>Página 1 / 1</span>
         </div>
       </div>
     </div>
