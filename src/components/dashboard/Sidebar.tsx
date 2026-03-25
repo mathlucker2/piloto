@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -55,7 +54,7 @@ export function Sidebar({
         <div className="flex flex-col h-full w-64">
           <div className="p-6 border-b flex items-center gap-3">
             <CalendarDays className="h-8 w-8 text-primary" />
-            <span className="text-xl font-bold text-primary font-headline">InstiCal</span>
+            <span className="text-xl font-bold text-primary font-headline leading-tight">Calendário EMAP</span>
             <Button 
               variant="ghost" 
               size="icon" 

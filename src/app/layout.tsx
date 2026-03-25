@@ -1,10 +1,9 @@
-
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'InstiCal - Gestão Institucional de Eventos',
+  title: 'Calendário EMAP - Gestão Institucional de Eventos',
   description: 'Sistema inteligente de agendamento e gerenciamento de eventos organizacionais.',
 };
 

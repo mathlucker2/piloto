@@ -1,6 +1,6 @@
-# InstiCal - Gestão Institucional de Eventos
+# Calendário EMAP - Gestão Institucional de Eventos
 
-O **InstiCal** é uma plataforma inteligente para o gerenciamento de calendários e eventos organizacionais, projetada para oferecer uma experiência fluida, moderna e assistida por IA.
+O **Calendário EMAP** é uma plataforma inteligente para o gerenciamento de calendários e eventos organizacionais, projetada para oferecer uma experiência fluida, moderna e assistida por IA.
 
 ## 🚀 Arquitetura e Tecnologias
 

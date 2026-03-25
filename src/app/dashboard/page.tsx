@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useMemo } from "react";
@@ -617,7 +616,7 @@ export default function DashboardPage() {
         <div className="hidden print-only p-8 bg-white text-black font-body">
           <div className="flex justify-between items-center mb-10 border-b-2 border-blue-600 pb-6">
             <div>
-              <h1 className="text-4xl font-black text-blue-700 uppercase tracking-tighter">InstiCal</h1>
+              <h1 className="text-4xl font-black text-blue-700 uppercase tracking-tighter">Calendário EMAP</h1>
               <p className="text-gray-600 font-bold uppercase text-xs tracking-widest mt-1">Relatório Institucional de Eventos</p>
               <p className="text-gray-500 mt-4 font-medium">Período: {format(parseISO(reportFilter.start), "dd/MM/yyyy")} — {format(parseISO(reportFilter.end), "dd/MM/yyyy")}</p>
             </div>
