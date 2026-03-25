@@ -20,10 +20,6 @@ O projeto utiliza uma stack moderna focada em performance, escalabilidade e prod
 - **Firebase Genkit**: Framework para integração de fluxos de IA.
 - **Gemini 2.5 Flash**: Modelo de linguagem utilizado para o "Assistente de Eventos", que sugere descrições e detalhes com base no contexto do usuário.
 
-### Gerenciamento de Dados (Mock/Firebase)
-- **Firebase SDK**: Preparado para integração com Firestore (banco de dados NoSQL) e Authentication.
-- **Date-fns**: Biblioteca robusta para manipulação e formatação de datas em português.
-
 ## 📂 Estrutura de Pastas
 
 ```text
@@ -36,18 +32,17 @@ src/
 │   └── ui/             # Componentes ShadCN (botões, inputs, etc.)
 ├── hooks/              # Custom Hooks (toast, mobile detection)
 ├── lib/                # Utilitários, configurações do Firebase e imagens
-└── firebase/           # (Futuro) Lógica central de serviços Firebase
+└── firebase/           # Lógica central de serviços Firebase
 ```
 
 ## 🛠️ Funcionalidades Principais
 
-1.  **Autenticação**: Fluxo de login institucional (atualmente simulado).
+1.  **Autenticação**: Fluxo de login institucional.
 2.  **Calendário Dinâmico**: Visualização mensal com suporte a eventos múltiplos por dia.
-3.  **CRUD de Eventos**: Criação, edição e exclusão de compromissos com interface intuitiva.
+3.  **Gestão de Níveis de Privacidade**: Controle de visibilidade (Presidência, Diretorias, Gerências, Colaboradores, Externo).
 4.  **IA Assistente**: Geração automática de descrições detalhadas para eventos usando Genkit.
-5.  **Notificações**: Resumo diário de atividades no cabeçalho do sistema.
-6.  **Relatórios**: Geração de visualização para impressão (PDF) dos eventos do mês.
-7.  **Acessibilidade**: Temas Dark/Light e design focado em usabilidade.
+5.  **Relatórios**: Geração de visualização para impressão (PDF) dos eventos do mês.
+6.  **Gestão de Usuários**: Painel administrativo para gerenciar acessos e categorias de conta.
 
 ## 🏁 Como Iniciar
 
@@ -55,5 +50,13 @@ src/
 2. Execute o servidor de desenvolvimento: `npm run dev`
 3. Acesse em: `http://localhost:9002`
 
+## 💡 Dicas de Deploy (GitHub)
+
+Se você receber o erro `Invalid username or token` ao fazer o `git push`, rode o comando abaixo substituindo `<SEU_TOKEN>` pelo seu **Personal Access Token**:
+
+```bash
+git remote set-url origin https://mathlucker2:<SEU_TOKEN>@github.com/mathlucker2/piloto.git
+```
+
 ---
-Desenvolvido com foco em excelência operacional e design institucional.
+Desenvolvido com foco em excelência operacional e design institucional para a EMAP.
