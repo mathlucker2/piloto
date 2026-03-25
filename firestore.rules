@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * Core Philosophy: 
+     * This ruleset implements a Role-Based Access Control (RBAC) model combined with individual resource ownership.
+     * Administrative privileges are determined by a "self-lookup" on the user's profile document, allowing for
+     * scalable management of user categories without complex custom claims.
+     *
+     * Data Structure:
+     * - /user_profiles/{userId}: High-level user data, including the role (accountCategoryId).
+     * - /account_categories/{categoryId}: System-wide roles and permission definitions.
+     * - /events/{eventId}: Global institutional events visible to all authenticated users.
+     *
+     * Key Security Decisions:
+     * - Role-Based Authorization: The 'isAdmin' helper performs a 'get()' on the user's own profile to verify 
+     *   their 'accountCategoryId'. This is a performant exception for global authorization.
+     * - Relational Integrity: On creation of events or profiles, the rules enforce that the 'id' or 'creatorId' 
+     *   fields match the authenticated user's UID or the document path.
+     * - Public Read/Private Write: Events and categories are readable by any signed-in user, but modifications 
+     *   are restricted to owners or administrators.
+     */
+
+    // --- Helper Functions ---
+
+    /**
+     * @description Checks if the request is from a signed-in user.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the provided UID matches the authenticated user's UID.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Determines if the authenticated user has the 'admin' account category.
+     * This performs a lookup on the user's own profile document.
+     */
+    function isAdmin() {
+      return isSignedIn() && get(/databases/$(database)/documents/user_profiles/$(request.auth.uid)).data.accountCategoryId == 'admin';
+    }
+
+    /**
+     * @description Verifies ownership of an existing resource.
+     * @param ownerId The UID field stored in the document (e.g., creatorId).
+     */
+    function isExistingOwner(ownerId) {
+      return resource != null && request.auth.uid == ownerId;
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for user profiles. Users can manage their own profile; admins can manage all.
+     * @path /user_profiles/{userId}
+     * @allow (get) If user is the owner or an admin.
+     * @allow (list) Only for admins.
+     * @deny (list) For non-admin users to prevent directory harvesting.
+     * @principle Restricts profile management to the owner and system administrators.
+     */
+    match /user_profiles/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if (isOwner(userId) || isAdmin()) && request.resource.data.id == userId;
+      allow update: if (isOwner(userId) || isAdmin()) && resource != null && request.resource.data.id == resource.data.id;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    /**
+     * @description Rules for account categories. Readable by all; manageable only by admins.
+     * @path /account_categories/{categoryId}
+     * @allow (get, list) Any authenticated user.
+     * @deny (write) Any user who is not an admin.
+     * @principle Ensures access control definitions are immutable by standard users.
+     */
+    match /account_categories/{categoryId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Rules for institutional events. Visible to all; modifiable by creator or admin.
+     * @path /events/{eventId}
+     * @allow (create) If authenticated and setting themselves as creatorId.
+     * @allow (update) If user is the original creator or an admin.
+     * @deny (delete) If user is not the creator or an admin.
+     * @principle Enforces relational integrity for event creation and owner-only destructive actions.
+     */
+    match /events/{eventId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.creatorId == request.auth.uid;
+      allow update: if resource != null && (isExistingOwner(resource.data.creatorId) || isAdmin()) && request.resource.data.creatorId == resource.data.creatorId;
+      allow delete: if resource != null && (isExistingOwner(resource.data.creatorId) || isAdmin());
+    }
+
+  }
+}
