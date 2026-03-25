@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek, isWithinInterval, parseISO, startOfDay, endOfDay, getDay } from "date-fns";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek, isWithinInterval, parseISO, startOfDay, endOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { 
   ChevronLeft, 
@@ -16,8 +16,10 @@ import {
   MapPin,
   Pencil,
   Trash2,
-  FileText,
-  Info
+  Info,
+  Shield,
+  Filter,
+  Layers
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -48,6 +50,16 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+type PrivacyLevel = "Presidência" | "Diretorias" | "Gerências" | "Colaboradores" | "Externo";
+type Category = "Campanhas" | "Participações" | "Geral";
 
 interface CalendarEvent {
   id: string;
@@ -56,8 +68,12 @@ interface CalendarEvent {
   time?: string;
   description: string;
   location?: string;
-  category?: string;
+  category: Category;
+  privacyLevel: PrivacyLevel;
 }
+
+const PRIVACY_LEVELS: PrivacyLevel[] = ["Presidência", "Diretorias", "Gerências", "Colaboradores", "Externo"];
+const CATEGORIES: Category[] = ["Campanhas", "Participações", "Geral"];
 
 export default function DashboardPage() {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -67,18 +83,20 @@ export default function DashboardPage() {
       title: "Reunião de Planejamento",
       date: new Date(),
       time: "14:00",
-      description: "Planejamento trimestral do departamento de TI focado em infraestrutura e segurança de dados para o próximo ano.",
-      category: "Reunião",
+      description: "Planejamento trimestral do departamento de TI focado em infraestrutura e segurança de dados.",
+      category: "Geral",
+      privacyLevel: "Diretorias",
       location: "Sala de Reuniões 1"
     },
     {
       id: "2",
-      title: "Workshop de Inovação",
+      title: "Lançamento de Campanha",
       date: new Date(new Date().setDate(new Date().getDate() + 2)),
       time: "09:00",
-      description: "Exploração de novas tecnologias aplicadas e metodologias ágeis para otimização de fluxos internos.",
-      category: "Workshop",
-      location: "Laboratório de TI"
+      description: "Apresentação da nova campanha institucional de final de ano.",
+      category: "Campanhas",
+      privacyLevel: "Colaboradores",
+      location: "Auditório Principal"
     }
   ]);
 
@@ -86,6 +104,11 @@ export default function DashboardPage() {
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
+  
+  // Filtros
+  const [filterPrivacy, setFilterPrivacy] = useState<string>("all");
+  const [filterCategory, setFilterCategory] = useState<string>("all");
+
   const { toast } = useToast();
 
   const [formData, setFormData] = useState({
@@ -94,7 +117,8 @@ export default function DashboardPage() {
     time: "10:00",
     description: "",
     location: "",
-    category: "Geral"
+    category: "Geral" as Category,
+    privacyLevel: "Colaboradores" as PrivacyLevel
   });
 
   const [reportFilter, setReportFilter] = useState({
@@ -112,6 +136,14 @@ export default function DashboardPage() {
     end: calendarEnd,
   });
 
+  const filteredEvents = useMemo(() => {
+    return events.filter(event => {
+      const matchesPrivacy = filterPrivacy === "all" || event.privacyLevel === filterPrivacy;
+      const matchesCategory = filterCategory === "all" || event.category === filterCategory;
+      return matchesPrivacy && matchesCategory;
+    });
+  }, [events, filterPrivacy, filterCategory]);
+
   const handlePrevMonth = () => setCurrentDate(subMonths(currentDate, 1));
   const handleNextMonth = () => setCurrentDate(addMonths(currentDate, 1));
 
@@ -123,7 +155,8 @@ export default function DashboardPage() {
       time: "10:00",
       description: "",
       location: "",
-      category: "Geral"
+      category: "Geral",
+      privacyLevel: "Colaboradores"
     });
     setIsModalOpen(true);
   };
@@ -136,7 +169,8 @@ export default function DashboardPage() {
       time: event.time || "10:00",
       description: event.description,
       location: event.location || "",
-      category: event.category || "Geral"
+      category: event.category,
+      privacyLevel: event.privacyLevel
     });
     setIsModalOpen(true);
   };
@@ -160,16 +194,18 @@ export default function DashboardPage() {
       return;
     }
 
+    const eventData = {
+      title: formData.title,
+      date: parseISO(formData.date),
+      time: formData.time,
+      description: formData.description,
+      location: formData.location,
+      category: formData.category,
+      privacyLevel: formData.privacyLevel
+    };
+
     if (editingEvent) {
-      setEvents(events.map(e => e.id === editingEvent.id ? {
-        ...e,
-        title: formData.title,
-        date: parseISO(formData.date),
-        time: formData.time,
-        description: formData.description,
-        location: formData.location,
-        category: formData.category
-      } : e));
+      setEvents(events.map(e => e.id === editingEvent.id ? { ...e, ...eventData } : e));
       toast({
         title: "Evento Atualizado!",
         description: "As alterações foram salvas com sucesso.",
@@ -177,12 +213,7 @@ export default function DashboardPage() {
     } else {
       const newEvent: CalendarEvent = {
         id: Math.random().toString(36).substr(2, 9),
-        title: formData.title,
-        date: parseISO(formData.date),
-        time: formData.time,
-        description: formData.description,
-        location: formData.location,
-        category: formData.category
+        ...eventData
       };
       setEvents([...events, newEvent]);
       toast({
@@ -252,8 +283,9 @@ export default function DashboardPage() {
   return (
     <TooltipProvider>
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
+        {/* Header e Controles de Navegação */}
+        <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
             <h1 className="text-3xl font-bold tracking-tight font-headline capitalize min-w-[200px]">
               {format(currentDate, "MMMM yyyy", { locale: ptBR })}
             </h1>
@@ -269,7 +301,39 @@ export default function DashboardPage() {
               </Button>
             </div>
           </div>
-          <div className="flex items-center gap-3 no-print">
+
+          <div className="flex flex-wrap items-center gap-3 no-print w-full xl:w-auto">
+            {/* Filtros de Visualização */}
+            <div className="flex items-center gap-2 bg-card p-1 rounded-xl border shadow-sm">
+              <div className="flex items-center px-2 text-muted-foreground">
+                <Filter className="h-3.5 w-3.5 mr-1.5" />
+                <span className="text-[10px] font-black uppercase tracking-tighter">Filtros</span>
+              </div>
+              <Select value={filterPrivacy} onValueChange={setFilterPrivacy}>
+                <SelectTrigger className="h-8 w-[140px] text-xs border-none bg-transparent focus:ring-0">
+                  <SelectValue placeholder="Privacidade" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos os Níveis</SelectItem>
+                  {PRIVACY_LEVELS.map(level => (
+                    <SelectItem key={level} value={level}>{level}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <div className="w-px h-4 bg-border" />
+              <Select value={filterCategory} onValueChange={setFilterCategory}>
+                <SelectTrigger className="h-8 w-[140px] text-xs border-none bg-transparent focus:ring-0">
+                  <SelectValue placeholder="Categoria" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas Categorias</SelectItem>
+                  {CATEGORIES.map(cat => (
+                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             <Dialog open={isReportModalOpen} onOpenChange={setIsReportModalOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" size="sm" className="gap-2 rounded-full border-primary/20 hover:border-primary/50">
@@ -355,6 +419,42 @@ export default function DashboardPage() {
                       />
                     </div>
                   </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="grid gap-2">
+                      <Label>Categoria</Label>
+                      <Select 
+                        value={formData.category} 
+                        onValueChange={(v) => setFormData({...formData, category: v as Category})}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CATEGORIES.map(cat => (
+                            <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="grid gap-2">
+                      <Label>Privacidade</Label>
+                      <Select 
+                        value={formData.privacyLevel} 
+                        onValueChange={(v) => setFormData({...formData, privacyLevel: v as PrivacyLevel})}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {PRIVACY_LEVELS.map(level => (
+                            <SelectItem key={level} value={level}>{level}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
                   <div className="grid gap-2">
                     <div className="flex items-center justify-between">
                       <Label htmlFor="description">Descrição Detalhada</Label>
@@ -397,6 +497,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        {/* Calendário */}
         <Card className="overflow-hidden border-2 shadow-2xl bg-card/50 backdrop-blur-sm transition-colors ring-1 ring-white/5">
           <div className="grid grid-cols-7 border-b bg-muted/30 text-[10px] sm:text-xs font-black text-muted-foreground no-print tracking-[0.2em] uppercase">
             {["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"].map((day) => (
@@ -408,7 +509,7 @@ export default function DashboardPage() {
 
           <div className="grid grid-cols-7 bg-white/5 gap-px no-print">
             {calendarDays.map((day) => {
-              const dayEvents = events.filter((e) => isSameDay(e.date, day));
+              const dayEvents = filteredEvents.filter((e) => isSameDay(e.date, day));
               const isToday = isSameDay(day, new Date());
               const isCurrentMonth = isSameMonth(day, currentDate);
 
@@ -464,9 +565,15 @@ export default function DashboardPage() {
                         </TooltipTrigger>
                         <TooltipContent side="right" className="w-72 p-0 overflow-hidden border-2 shadow-2xl">
                           <div className="bg-primary p-3 text-primary-foreground">
-                            <div className="flex items-center gap-2 mb-1">
-                              <Info className="h-4 w-4" />
-                              <span className="text-[10px] font-black uppercase tracking-widest">{event.category || 'EVENTO'}</span>
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <div className="flex items-center gap-2">
+                                <Info className="h-4 w-4" />
+                                <span className="text-[10px] font-black uppercase tracking-widest">{event.category}</span>
+                              </div>
+                              <Badge variant="outline" className="text-[8px] bg-white/10 border-white/20 text-white py-0 h-4">
+                                <Shield className="h-2 w-2 mr-1" />
+                                {event.privacyLevel}
+                              </Badge>
                             </div>
                             <h4 className="font-bold leading-tight">{event.title}</h4>
                           </div>
@@ -484,6 +591,10 @@ export default function DashboardPage() {
                                   {event.location}
                                 </div>
                               )}
+                              <div className="flex items-center gap-2">
+                                <Layers className="h-3 w-3 text-primary" />
+                                Visibilidade: {event.privacyLevel}
+                              </div>
                             </div>
                             <div className="text-xs leading-relaxed text-foreground border-t pt-3 border-border/50">
                               {event.description}
@@ -504,6 +615,7 @@ export default function DashboardPage() {
           </div>
         </Card>
 
+        {/* Impressão / Relatório */}
         <div className="hidden print-only p-8 bg-white text-black font-body">
           <div className="flex justify-between items-center mb-10 border-b-2 border-blue-600 pb-6">
             <div>
@@ -520,7 +632,10 @@ export default function DashboardPage() {
                 <div key={event.id} className="border-l-4 border-blue-600 pl-6 py-4 page-break-inside-avoid">
                   <div className="flex justify-between items-baseline mb-2">
                     <h3 className="text-2xl font-black text-gray-900">{event.title}</h3>
-                    <span className="text-sm font-bold text-blue-600 uppercase tracking-widest">{event.category || 'Geral'}</span>
+                    <div className="flex gap-2 items-center">
+                      <span className="text-[10px] font-bold px-2 py-0.5 bg-gray-100 rounded text-gray-600 uppercase tracking-widest">{event.privacyLevel}</span>
+                      <span className="text-sm font-bold text-blue-600 uppercase tracking-widest">{event.category}</span>
+                    </div>
                   </div>
                   <div className="flex flex-wrap gap-6 text-sm font-bold text-gray-500 mb-4 uppercase">
                     <div className="flex items-center gap-2">
@@ -548,11 +663,6 @@ export default function DashboardPage() {
                 Nenhum registro encontrado para este período.
               </div>
             )}
-          </div>
-          
-          <div className="mt-20 pt-10 border-t flex justify-between items-center text-[10px] text-gray-400 font-bold uppercase tracking-widest">
-            <span>Relatório gerado em: {format(new Date(), "dd/MM/yyyy HH:mm")}</span>
-            <span>Página 1 / 1</span>
           </div>
         </div>
       </div>
