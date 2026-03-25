@@ -283,7 +283,6 @@ export default function DashboardPage() {
   return (
     <TooltipProvider>
       <div className="space-y-6">
-        {/* Header e Controles de Navegação */}
         <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
             <h1 className="text-3xl font-bold tracking-tight font-headline capitalize min-w-[200px]">
@@ -302,8 +301,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 no-print w-full xl:w-auto">
-            {/* Filtros de Visualização */}
+          <div className="flex flex-wrap items-center gap-3 no-print w-full xl:w-auto xl:justify-end">
             <div className="flex items-center gap-2 bg-card p-1 rounded-xl border shadow-sm">
               <div className="flex items-center px-2 text-muted-foreground">
                 <Filter className="h-3.5 w-3.5 mr-1.5" />
@@ -334,55 +332,57 @@ export default function DashboardPage() {
               </Select>
             </div>
 
-            <Dialog open={isReportModalOpen} onOpenChange={setIsReportModalOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-2 rounded-full border-primary/20 hover:border-primary/50">
-                  <Download className="h-4 w-4" />
-                  Relatório PDF
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[425px]">
-                <DialogHeader>
-                  <DialogTitle>Gerar Relatório Periódico</DialogTitle>
-                  <DialogDescription>
-                    Selecione o intervalo de datas para consolidar os eventos no documento.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="grid gap-2">
-                      <Label htmlFor="report-start">Início</Label>
-                      <Input 
-                        id="report-start" 
-                        type="date" 
-                        value={reportFilter.start}
-                        onChange={(e) => setReportFilter({...reportFilter, start: e.target.value})}
-                      />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="report-end">Fim</Label>
-                      <Input 
-                        id="report-end" 
-                        type="date" 
-                        value={reportFilter.end}
-                        onChange={(e) => setReportFilter({...reportFilter, end: e.target.value})}
-                      />
+            <div className="flex items-center gap-3 ml-auto">
+              <Dialog open={isReportModalOpen} onOpenChange={setIsReportModalOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm" className="gap-2 rounded-full border-primary/20 hover:border-primary/50">
+                    <Download className="h-4 w-4" />
+                    Relatório PDF
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[425px]">
+                  <DialogHeader>
+                    <DialogTitle>Gerar Relatório Periódico</DialogTitle>
+                    <DialogDescription>
+                      Selecione o intervalo de datas para consolidar os eventos no documento.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="grid gap-2">
+                        <Label htmlFor="report-start">Início</Label>
+                        <Input 
+                          id="report-start" 
+                          type="date" 
+                          value={reportFilter.start}
+                          onChange={(e) => setReportFilter({...reportFilter, start: e.target.value})}
+                        />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label htmlFor="report-end">Fim</Label>
+                        <Input 
+                          id="report-end" 
+                          type="date" 
+                          value={reportFilter.end}
+                          onChange={(e) => setReportFilter({...reportFilter, end: e.target.value})}
+                        />
+                      </div>
                     </div>
                   </div>
-                </div>
-                <DialogFooter>
-                  <Button variant="outline" onClick={() => setIsReportModalOpen(false)}>Cancelar</Button>
-                  <Button onClick={handleConfirmPrint} disabled={filteredReportEvents.length === 0}>
-                    Gerar Agora ({filteredReportEvents.length} eventos)
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setIsReportModalOpen(false)}>Cancelar</Button>
+                    <Button onClick={handleConfirmPrint} disabled={filteredReportEvents.length === 0}>
+                      Gerar Agora ({filteredReportEvents.length} eventos)
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
 
-            <Button size="sm" onClick={handleOpenAddModal} className="gap-2 rounded-full shadow-lg shadow-primary/25 hover:scale-105 transition-transform">
-              <Plus className="h-4 w-4" />
-              Novo Agendamento
-            </Button>
+              <Button size="sm" onClick={handleOpenAddModal} className="gap-2 rounded-full shadow-lg shadow-primary/25 hover:scale-105 transition-transform">
+                <Plus className="h-4 w-4" />
+                Novo Agendamento
+              </Button>
+            </div>
 
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
               <DialogContent className="sm:max-w-[500px]">
@@ -497,7 +497,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Calendário */}
         <Card className="overflow-hidden border-2 shadow-2xl bg-card/50 backdrop-blur-sm transition-colors ring-1 ring-white/5">
           <div className="grid grid-cols-7 border-b bg-muted/30 text-[10px] sm:text-xs font-black text-muted-foreground no-print tracking-[0.2em] uppercase">
             {["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"].map((day) => (
@@ -615,7 +614,6 @@ export default function DashboardPage() {
           </div>
         </Card>
 
-        {/* Impressão / Relatório */}
         <div className="hidden print-only p-8 bg-white text-black font-body">
           <div className="flex justify-between items-center mb-10 border-b-2 border-blue-600 pb-6">
             <div>

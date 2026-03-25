@@ -1,8 +1,9 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { 
   CalendarDays, 
   LayoutDashboard, 
@@ -17,7 +18,10 @@ import {
   Moon,
   Clock,
   PanelLeftClose,
-  PanelLeft
+  PanelLeft,
+  Users,
+  KeyRound,
+  ShieldCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -30,8 +34,19 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogFooter,
+  DialogDescription
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { useToast } from "@/hooks/use-toast";
 
 export default function DashboardLayout({
   children,
@@ -40,8 +55,20 @@ export default function DashboardLayout({
 }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const router = useRouter();
+  const pathname = usePathname();
+  const { toast } = useToast();
+
+  const [profileData, setProfileData] = useState({
+    firstName: "Administrador",
+    lastName: "Sistema",
+    email: "admin@instical.com",
+    department: "Tecnologia da Informação",
+    newPassword: "",
+    confirmPassword: ""
+  });
 
   // Mock de atividades do dia para notificações
   const dailyActivities = [
@@ -67,6 +94,28 @@ export default function DashboardLayout({
   const handleLogout = () => {
     router.push("/");
   };
+
+  const handleUpdateProfile = () => {
+    if (profileData.newPassword && profileData.newPassword !== profileData.confirmPassword) {
+      toast({
+        title: "Erro na senha",
+        description: "As senhas não coincidem.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    toast({
+      title: "Perfil Atualizado",
+      description: "Suas informações foram salvas com sucesso."
+    });
+    setIsProfileModalOpen(false);
+  };
+
+  const menuItems = [
+    { name: "Painel Principal", href: "/dashboard", icon: LayoutDashboard },
+    { name: "Gerenciar Usuários", href: "/dashboard/users", icon: Users, adminOnly: true },
+  ];
 
   return (
     <div className="flex h-screen bg-background overflow-hidden font-body transition-colors duration-300">
@@ -99,11 +148,22 @@ export default function DashboardLayout({
           </div>
           
           <nav className="flex-1 p-4 space-y-2">
-            <Link href="/dashboard" className="flex items-center gap-3 px-4 py-3 text-primary bg-primary/10 rounded-xl font-medium transition-colors">
-              <LayoutDashboard className="h-5 w-5" />
-              Painel Principal
-            </Link>
-            <div className="px-4 py-3 text-muted-foreground text-xs font-semibold uppercase tracking-wider">
+            {menuItems.map((item) => (
+              <Link 
+                key={item.href}
+                href={item.href} 
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors ${
+                  pathname === item.href 
+                    ? "text-primary bg-primary/10" 
+                    : "text-muted-foreground hover:text-primary hover:bg-primary/5"
+                }`}
+              >
+                <item.icon className="h-5 w-5" />
+                {item.name}
+              </Link>
+            ))}
+
+            <div className="px-4 py-3 text-muted-foreground text-xs font-semibold uppercase tracking-wider mt-4">
               Sistema
             </div>
             <button 
@@ -145,7 +205,6 @@ export default function DashboardLayout({
               <Menu className="h-5 w-5" />
             </Button>
             
-            {/* Desktop Toggle Sidebar Button */}
             <Button 
               variant="ghost" 
               size="icon" 
@@ -216,7 +275,7 @@ export default function DashboardLayout({
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setIsProfileModalOpen(true)}>
                   <User className="mr-2 h-4 w-4" />
                   Perfil
                 </DropdownMenuItem>
@@ -242,6 +301,101 @@ export default function DashboardLayout({
           {children}
         </main>
       </div>
+
+      {/* Perfil Modal */}
+      <Dialog open={isProfileModalOpen} onOpenChange={setIsProfileModalOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Editar Perfil Profissional</DialogTitle>
+            <DialogDescription>
+              Atualize suas informações institucionais e credenciais de acesso.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-6 py-4">
+            <div className="flex items-center gap-4">
+              <Avatar className="h-16 w-16 border-2 border-primary/20">
+                <AvatarImage src="https://picsum.photos/seed/user123/100/100" />
+                <AvatarFallback>AD</AvatarFallback>
+              </Avatar>
+              <div>
+                <Button variant="outline" size="sm">Alterar Foto</Button>
+                <p className="text-[10px] text-muted-foreground mt-1 uppercase font-bold tracking-widest">JPG ou PNG. Máx 1MB.</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="firstName">Nome</Label>
+                <Input 
+                  id="firstName" 
+                  value={profileData.firstName}
+                  onChange={(e) => setProfileData({...profileData, firstName: e.target.value})}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="lastName">Sobrenome</Label>
+                <Input 
+                  id="lastName" 
+                  value={profileData.lastName}
+                  onChange={(e) => setProfileData({...profileData, lastName: e.target.value})}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="email">E-mail Institucional</Label>
+              <Input 
+                id="email" 
+                type="email" 
+                value={profileData.email}
+                onChange={(e) => setProfileData({...profileData, email: e.target.value})}
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <Label htmlFor="department">Setor / Departamento</Label>
+              <Input 
+                id="department" 
+                value={profileData.department}
+                onChange={(e) => setProfileData({...profileData, department: e.target.value})}
+              />
+            </div>
+
+            <div className="border-t pt-6">
+              <div className="flex items-center gap-2 mb-4">
+                <KeyRound className="h-4 w-4 text-primary" />
+                <h4 className="text-sm font-bold uppercase tracking-wider">Segurança</h4>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="newPassword">Nova Senha</Label>
+                  <Input 
+                    id="newPassword" 
+                    type="password" 
+                    placeholder="••••••••"
+                    value={profileData.newPassword}
+                    onChange={(e) => setProfileData({...profileData, newPassword: e.target.value})}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="confirmPassword">Confirmar Senha</Label>
+                  <Input 
+                    id="confirmPassword" 
+                    type="password" 
+                    placeholder="••••••••"
+                    value={profileData.confirmPassword}
+                    onChange={(e) => setProfileData({...profileData, confirmPassword: e.target.value})}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsProfileModalOpen(false)}>Cancelar</Button>
+            <Button onClick={handleUpdateProfile}>Salvar Alterações</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
